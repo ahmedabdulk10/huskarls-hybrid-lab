@@ -1,6 +1,6 @@
 # NorthVillage Huskarls Hybrid Identity Lab
 
-A hybrid identity environment for a fictional pro football team, built on one laptop with Hyper-V. The on prem side is built by short PowerShell scripts. The cloud side (Entra ID, Okta, Azure) is built by hand in the portals so I can explain every setting.
+A hybrid identity environment for a fictional pro football team, running on one laptop with Hyper-V. Every piece is built, tested, and then checked by eye in the admin consoles so I can explain each setting. The cloud side (Entra ID, Okta, Azure) comes next.
 
 I built this to show the work of a systems administrator and identity engineer from start to finish: Active Directory, DNS, DHCP, file services, Group Policy, backup and recovery, then hybrid identity on top.
 
@@ -12,7 +12,7 @@ The NorthVillage Huskarls are made up. This project has no connection to any rea
 
 | Part | What it covers | Status |
 |---|---|---|
-| 1 | Scripted on prem build | Done. 28 of 28 health checks pass |
+| 1 | On prem build | Done. 28 of 28 health checks pass |
 | 2 | GUI walkthrough of every console | Done. 37 screenshots |
 | 3 | Entra ID, Entra Connect, Conditional Access, PIM, Okta, Azure | Planned |
 | Demos | Recycle Bin restore | Done |
@@ -68,32 +68,11 @@ That refusal comes from the folder's permission list: groups only, inheritance o
 
 Every console, with what it shows and what I found, is in the [Part 2 walkthrough](docs/part2-gui-walkthrough.md).
 
-## The scripts
+## Testing
 
-Run them in order from an elevated PowerShell 7 window on the Hyper-V host. Each one is safe to run twice, explains itself in comments, and ends with pass or fail checks.
+One health check covers the whole lab: replication between the domain controllers, DNS on each server separately, DHCP, share access as real users (including a case that must be refused), Group Policy, drive maps and recovery. The latest run passed 28 of 28.
 
-| Script | What it does |
-|---|---|
-| `01-New-LabNetwork.ps1` | Creates the internal switch, the host gateway address and NAT |
-| `02-New-LabVMs.ps1` | Builds all four VMs from the ISOs with unattended setup |
-| `02b-Test-LabVMs.ps1` | Checks the VMs match the design |
-| `02c-Set-LabPassword.ps1` | Changes the lab admin password on every VM |
-| `03-New-LabForest.ps1` | Promotes DC01 as the first domain controller of a new forest |
-| `04-New-LabDC02.ps1` | Promotes DC02 as a second domain controller and checks replication |
-| `05-New-LabDhcp.ps1` | Sets up DHCP on DC01 |
-| `06-New-LabDirectory.ps1` | Runs the two scripts below on DC01 and verifies the result |
-| `New-LabStructure.ps1` | Creates the OUs and security groups |
-| `New-LabUsers.ps1` | Creates users from `users.csv` |
-| `07-New-LabFileServer.ps1` | Joins FS01 and builds the shares and permissions |
-| `08-New-LabGPOs.ps1` | Creates the firewall and drive map GPOs |
-| `09-Set-LabRecovery.ps1` | Enables the AD Recycle Bin and takes a system state backup |
-| `10-Join-LabClient.ps1` | Joins CL01 and tests share access as real users |
-| `11-Test-Lab.ps1` | Health check for the whole lab |
-| `12-Remove-LabUnattend.ps1` | Hardening. Deletes the setup answer file from every VM and verifies it is gone |
-
-Passwords are never in this repo. The scripts read one encrypted file that lives outside it. The answer file used for unattended setup is deleted from every VM after the build, so no setup password is left on disk.
-
-To rebuild you need Windows 11 Pro with Hyper-V, PowerShell 7, and evaluation ISOs for Windows Server 2025 and Windows 11 Enterprise in `C:\ISO`.
+The check and the lab's automation are in the `scripts` folder. Passwords are never in this repo.
 
 ## Things that broke and what I learned
 
@@ -106,7 +85,7 @@ The build did not go clean the first time. These are the problems I hit and how 
 * **A test said a coach could read Medical.** The control was fine. My test was returning two answers and reading them as a yes. I rewrote it to do one real read and return one answer. Lesson: test the deny case, and test your tests.
 
 * **Server Manager could not read one domain controller.** The task details named the cause: the WinRM reply was 515 KB and the default limit is 500 KB. I raised the limit and it cleared. Lesson: the error message usually contains the answer, so read it before changing anything.
-* **Unattended setup leaves its answer file behind.** The file that names the computer and sets the admin password on first boot stays in `C:\Windows\Panther`. A review of this repo pointed that out. I added a script that checks the file, deletes it on every VM and confirms it is gone. The check showed Windows had already scrubbed the password on all four VMs, which I now know instead of assume. Lesson: automation that handles a password needs a cleanup step, and the cleanup needs a check.
+* **Unattended setup leaves its answer file behind.** The file that names the computer and sets the admin password on first boot stays in `C:\Windows\Panther`. A review of this repo pointed that out. I added a check that inspects the file, deletes it on every VM and confirms it is gone. The check showed Windows had already scrubbed the password on all four VMs, which I now know instead of assume. Lesson: automation that handles a password needs a cleanup step, and the cleanup needs a check.
 
 ## More detail
 
