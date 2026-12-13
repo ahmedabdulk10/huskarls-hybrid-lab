@@ -13,9 +13,10 @@ The NorthVillage Huskarls are made up. This project has no connection to any rea
 | Part | What it covers | Status |
 |---|---|---|
 | 1 | Scripted on prem build | Done. 28 of 28 health checks pass |
-| 2 | GUI walkthrough of every console | In progress |
+| 2 | GUI walkthrough of every console | Done. 37 screenshots |
 | 3 | Entra ID, Entra Connect, Conditional Access, PIM, Okta, Azure | Planned |
-| Demos | Joiner, mover, leaver. DC failover. Recycle Bin restore | Planned |
+| Demos | Recycle Bin restore | Done |
+| Demos | Joiner, mover, leaver. DC failover | Planned |
 
 ## The company
 
@@ -48,6 +49,24 @@ One rule drives the access design: medical data is for medical staff only. Coach
 * **Two recovery layers.** The AD Recycle Bin for deleted objects, and a system state backup of DC01 on a separate disk.
 
 Mapped drives follow department: F: Football Ops, M: Medical, S: Scouting, K: Coaching, and T: Team Shared for everyone.
+
+## Proof
+
+One computer, one drive map policy, two different people.
+
+| Coach | Doctor |
+|---|---|
+| ![Coach sees K: and T:](docs/screenshots/31-cl01-coach-drives.png) | ![Doctor sees M: and T:](docs/screenshots/33-cl01-doctor-drives.png) |
+
+The coach has no Medical drive. If he types the path by hand, the permission still refuses him.
+
+![Coach refused on the Medical share](docs/screenshots/32-cl01-coach-blocked-medical.png)
+
+That refusal comes from the folder's permission list: groups only, inheritance off, and one deny entry for coaches.
+
+![NTFS permissions on the Medical folder](docs/screenshots/22-fs-ntfs-medical.png)
+
+Every console, with what it shows and what I found, is in the [Part 2 walkthrough](docs/part2-gui-walkthrough.md).
 
 ## The scripts
 
@@ -86,11 +105,13 @@ The build did not go clean the first time. These are the problems I hit and how 
 * **The file server could not register in DNS (event 8018).** DHCP had registered a record for it earlier under its service account. With secure updates only the owner of a record can change it. I removed the stale record and lease. Lesson: give servers static addresses before DHCP goes live.
 * **A test said a coach could read Medical.** The control was fine. My test was returning two answers and reading them as a yes. I rewrote it to do one real read and return one answer. Lesson: test the deny case, and test your tests.
 
+* **Server Manager could not read one domain controller.** The task details named the cause: the WinRM reply was 515 KB and the default limit is 500 KB. I raised the limit and it cleared. Lesson: the error message usually contains the answer, so read it before changing anything.
 * **Unattended setup leaves its answer file behind.** The file that names the computer and sets the admin password on first boot stays in `C:\Windows\Panther`. A review of this repo pointed that out. I added a script that checks the file, deletes it on every VM and confirms it is gone. The check showed Windows had already scrubbed the password on all four VMs, which I now know instead of assume. Lesson: automation that handles a password needs a cleanup step, and the cleanup needs a check.
 
 ## More detail
 
-* [What each step does and why](docs/part1-what-and-why.md)
+* [Part 1: what each step does and why](docs/part1-what-and-why.md)
+* [Part 2: GUI walkthrough with screenshots](docs/part2-gui-walkthrough.md)
 
 ## About
 
