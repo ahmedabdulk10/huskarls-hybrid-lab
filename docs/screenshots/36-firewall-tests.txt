@@ -1,0 +1,24 @@
+Run on DC01, December 13, 2026
+
+--- Ping CL01 (allowed by the workstation GPO) ---
+Address IPV4Address    ResponseTime
+CL01    192.168.100.50            0
+CL01    192.168.100.50            0
+
+--- SMB to FS01 (allowed by the server GPO) ---
+ComputerName RemotePort TcpTestSucceeded
+FS01                445             True
+
+--- SMB to CL01 (no rule allows it) ---
+ComputerName RemotePort TcpTestSucceeded
+CL01                445            False
+
+--- Last 8 lines of the firewall log on FS01 ---
+2026-12-13 15:15:23 ALLOW UDP 192.168.100.20 224.0.0.251 5353 5353 0 - - - - - - - SEND 1280
+2026-12-13 15:15:23 ALLOW UDP 192.168.100.20 224.0.0.251 5353 5353 0 - - - - - - - RECEIVE 1280
+2026-12-13 15:15:23 ALLOW UDP fe80::29db:207b:31c:e0b5 ff02::fb 5353 5353 0 - - - - - - - SEND 1280
+2026-12-13 15:15:23 ALLOW UDP fe80::29db:207b:31c:e0b5 ff02::fb 5353 5353 0 - - - - - - - RECEIVE 1280
+2026-12-13 15:15:23 ALLOW UDP fe80::29db:207b:31c:e0b5 fe80::355f:b3f5:9d5b:37d8 5353 5353 0 - - - - - - - SEND 1280
+2026-12-13 15:15:23 ALLOW UDP 192.168.100.20 192.168.100.10 5353 5353 0 - - - - - - - SEND 1280
+2026-12-13 15:15:28 ALLOW ICMP fe80::29db:207b:31c:e0b5 fe80::355f:b3f5:9d5b:37d8 - - 0 - - - - 135 0 - SEND 4
+2026-12-13 15:15:33 ALLOW ICMP fe80::355f:b3f5:9d5b:37d8 fe80::29db:207b:31c:e0b5 - - 0 - - - - 135 0 - RECEIVE 4
