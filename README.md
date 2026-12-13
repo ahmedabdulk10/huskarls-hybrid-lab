@@ -1,0 +1,92 @@
+# NorthVillage Huskarls Hybrid Identity Lab
+
+A hybrid identity environment for a fictional pro football team, built on one laptop with Hyper-V. The on prem side is built by short PowerShell scripts. The cloud side (Entra ID, Okta, Azure) is built by hand in the portals so I can explain every setting.
+
+I built this to show the work of a systems administrator and identity engineer from start to finish: Active Directory, DNS, DHCP, file services, Group Policy, backup and recovery, then hybrid identity on top.
+
+The NorthVillage Huskarls are made up. This project has no connection to any real team or league.
+
+## Status
+
+| Part | What it covers | Status |
+|---|---|---|
+| 1 | Scripted on prem build | Done. 28 of 28 health checks pass |
+| 2 | GUI walkthrough of every console | In progress |
+| 3 | Entra ID, Entra Connect, Conditional Access, PIM, Okta, Azure | Planned |
+| Demos | Joiner, mover, leaver. DC failover. Recycle Bin restore | Planned |
+
+## The company
+
+The Huskarls have five departments: Front Office, Football Ops, Coaching, Scouting and Medical. There are 30 staff with job titles and a reporting chain up to the Team President.
+
+One rule drives the access design: medical data is for medical staff only. Coaches are blocked from it, even by mistake.
+
+## The environment
+
+| Server | Role | Address |
+|---|---|---|
+| DC01 | Domain controller, DNS, DHCP | 192.168.100.10 |
+| DC02 | Domain controller, DNS | 192.168.100.11 |
+| FS01 | File server | 192.168.100.20 |
+| CL01 | Windows 11 Enterprise client | 192.168.100.50 (DHCP reservation) |
+
+* Domain: `ad.huskarls.football` (NetBIOS name HUSKARLS)
+* Network: one internal Hyper-V switch with NAT, 192.168.100.0/24
+* Servers run Windows Server 2025. All VMs are Generation 2 with Secure Boot. The client has a virtual TPM.
+
+## What is built
+
+* **Two domain controllers** that replicate with each other. Both are global catalogs and both run DNS, so sign in keeps working if one is down.
+* **DNS** stored in Active Directory, with secure dynamic updates, forwarders and a reverse lookup zone.
+* **DHCP** authorized in AD, with a scope, a reservation for the client and DNS registration through a dedicated service account.
+* **30 users from a CSV**, placed in department OUs with titles and managers.
+* **Access by groups (AGDLP).** Users go in department groups. Department groups go in resource groups. Only resource groups get folder permissions.
+* **Five file shares** with inheritance removed, access based enumeration and an explicit deny that keeps coaches out of Medical.
+* **Three Group Policy Objects.** A firewall policy for workstations, a firewall policy for servers (both default deny inbound with logging), and drive maps with item level targeting.
+* **Two recovery layers.** The AD Recycle Bin for deleted objects, and a system state backup of DC01 on a separate disk.
+
+Mapped drives follow department: F: Football Ops, M: Medical, S: Scouting, K: Coaching, and T: Team Shared for everyone.
+
+## The scripts
+
+Run them in order from an elevated PowerShell 7 window on the Hyper-V host. Each one is safe to run twice, explains itself in comments, and ends with pass or fail checks.
+
+| Script | What it does |
+|---|---|
+| `01-New-LabNetwork.ps1` | Creates the internal switch, the host gateway address and NAT |
+| `02-New-LabVMs.ps1` | Builds all four VMs from the ISOs with unattended setup |
+| `02b-Test-LabVMs.ps1` | Checks the VMs match the design |
+| `02c-Set-LabPassword.ps1` | Changes the lab admin password on every VM |
+| `03-New-LabForest.ps1` | Promotes DC01 as the first domain controller of a new forest |
+| `04-New-LabDC02.ps1` | Promotes DC02 as a second domain controller and checks replication |
+| `05-New-LabDhcp.ps1` | Sets up DHCP on DC01 |
+| `06-New-LabDirectory.ps1` | Runs the two scripts below on DC01 and verifies the result |
+| `New-LabStructure.ps1` | Creates the OUs and security groups |
+| `New-LabUsers.ps1` | Creates users from `users.csv` |
+| `07-New-LabFileServer.ps1` | Joins FS01 and builds the shares and permissions |
+| `08-New-LabGPOs.ps1` | Creates the firewall and drive map GPOs |
+| `09-Set-LabRecovery.ps1` | Enables the AD Recycle Bin and takes a system state backup |
+| `10-Join-LabClient.ps1` | Joins CL01 and tests share access as real users |
+| `11-Test-Lab.ps1` | Health check for the whole lab |
+
+Passwords are never in this repo. The scripts read one encrypted file that lives outside it.
+
+To rebuild you need Windows 11 Pro with Hyper-V, PowerShell 7, and evaluation ISOs for Windows Server 2025 and Windows 11 Enterprise in `C:\ISO`.
+
+## Things that broke and what I learned
+
+The build did not go clean the first time. These are the problems I hit and how I found the cause.
+
+* **The AD cmdlets failed right after promotion.** Active Directory Web Services had stopped on first boot. I started it and set it to start automatically.
+* **Domain controller locator records were missing from DNS.** The AD integrated zones never loaded, so Netlogon had nowhere to register its SRV records. I recreated the zones with secure updates and registered again. Lesson: a domain controller is only as healthy as its DNS.
+* **The second DC promotion looked stuck.** I read `dcpromo.log` and saw the promotion had already finished. Only the reboot was missing. Lesson: read the log before guessing.
+* **The file server could not register in DNS (event 8018).** DHCP had registered a record for it earlier under its service account. With secure updates only the owner of a record can change it. I removed the stale record and lease. Lesson: give servers static addresses before DHCP goes live.
+* **A test said a coach could read Medical.** The control was fine. My test was returning two answers and reading them as a yes. I rewrote it to do one real read and return one answer. Lesson: test the deny case, and test your tests.
+
+## More detail
+
+* [What each step does and why](docs/part1-what-and-why.md)
+
+## About
+
+Built by Ahmed Abdulkadir as a portfolio project while studying for AZ-104.

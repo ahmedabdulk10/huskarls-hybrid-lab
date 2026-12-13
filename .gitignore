@@ -1,0 +1,5 @@
+secrets/
+VMs/
+Base/
+*.vhdx
+*.iso

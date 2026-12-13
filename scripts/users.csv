@@ -1,0 +1,31 @@
+FirstName,LastName,SamAccountName,Department,Title,Manager
+Harold,Lindqvist,hlindqvist,Front Office,Team President,
+Dana,Whitfield,dwhitfield,Front Office,General Manager,hlindqvist
+Marcus,Oyelaran,moyelaran,Front Office,Chief Financial Officer,hlindqvist
+Priya,Raman,praman,Front Office,HR Director,hlindqvist
+Tom,Becker,tbecker,Front Office,IT Manager,moyelaran
+Elena,Vasquez,evasquez,Front Office,Executive Assistant,hlindqvist
+Greg,Halvorsen,ghalvorsen,Football Ops,Director of Football Operations,dwhitfield
+Nina,Castellano,ncastellano,Football Ops,Team Travel Manager,ghalvorsen
+Andre,Thompson,athompson,Football Ops,Equipment Manager,ghalvorsen
+Sofia,Petrov,spetrov,Football Ops,Salary Cap Analyst,ghalvorsen
+Jamal,Brooks,jbrooks,Football Ops,Player Engagement Coordinator,ghalvorsen
+Kevin,Nakamura,knakamura,Football Ops,Video Director,ghalvorsen
+Ray,Donnelly,rdonnelly,Coaching,Head Coach,dwhitfield
+Luis,Ortega,lortega,Coaching,Offensive Coordinator,rdonnelly
+Darnell,Price,dprice,Coaching,Defensive Coordinator,rdonnelly
+Mike,Sorensen,msorensen,Coaching,Special Teams Coordinator,rdonnelly
+Tyrone,Ellis,tellis,Coaching,Quarterbacks Coach,lortega
+Ben,Kowalski,bkowalski,Coaching,Linebackers Coach,dprice
+Amy,Larson,alarson,Coaching,Strength and Conditioning Coach,rdonnelly
+Frank,Mueller,fmueller,Scouting,Director of Scouting,dwhitfield
+Olivia,Grant,ogrant,Scouting,College Scouting Coordinator,fmueller
+Sam,Okafor,sokafor,Scouting,Area Scout,ogrant
+Chris,Delgado,cdelgado,Scouting,Area Scout,ogrant
+Hannah,Kim,hkim,Scouting,Pro Scout,fmueller
+Isaac,Warsame,iwarsame,Scouting,Scouting Analyst,fmueller
+Rachel,Stein,rstein,Medical,Head Team Physician,dwhitfield
+Omar,Haddad,ohaddad,Medical,Head Athletic Trainer,rstein
+Jenna,Wu,jwu,Medical,Assistant Athletic Trainer,ohaddad
+Paul,Eriksen,periksen,Medical,Physical Therapist,rstein
+Maria,Santos,msantos,Medical,Team Nutritionist,rstein
