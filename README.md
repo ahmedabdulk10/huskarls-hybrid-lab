@@ -1,6 +1,6 @@
 # NorthVillage Huskarls Hybrid Identity Lab
 
-A hybrid identity environment for a fictional pro football team, running on one laptop with Hyper-V. Every piece is built, tested, and then checked by eye in the admin consoles so I can explain each setting. The cloud side (Entra ID, Okta, Azure) comes next.
+A hybrid identity environment for a fictional pro football team, running on one laptop with Hyper-V. The on prem side is built with PowerShell, tested by a health check, and then checked by eye in every admin console so I can explain each setting. The cloud side (Entra ID, Okta, Azure) comes next.
 
 I built this to show the work of a systems administrator and identity engineer from start to finish: Active Directory, DNS, DHCP, file services, Group Policy, backup and recovery, then hybrid identity on top.
 
@@ -12,7 +12,7 @@ The NorthVillage Huskarls are made up. This project has no connection to any rea
 
 | Part | What it covers | Status |
 |---|---|---|
-| 1 | On prem build | Done. 28 of 28 health checks pass |
+| 1 | On prem build with PowerShell | Done. 28 of 28 health checks pass |
 | 2 | GUI walkthrough of every console | Done. 37 screenshots |
 | 3 | Entra ID, Entra Connect, Conditional Access, PIM, Okta, Azure | Planned |
 | Demos | Recycle Bin restore | Done |
@@ -68,11 +68,32 @@ That refusal comes from the folder's permission list: groups only, inheritance o
 
 Every console, with what it shows and what I found, is in the [Part 2 walkthrough](docs/part2-gui-walkthrough.md).
 
-## Testing
+## The PowerShell scripts
 
-One health check covers the whole lab: replication between the domain controllers, DNS on each server separately, DHCP, share access as real users (including a case that must be refused), Group Policy, drive maps and recovery. The latest run passed 28 of 28.
+The whole on prem side can be rebuilt from the `scripts` folder. Run them in order from an elevated PowerShell 7 window on the Hyper-V host. Each one is safe to run twice, explains itself in comments, and ends with pass or fail checks.
 
-The check and the lab's automation are in the `scripts` folder. Passwords are never in this repo.
+| Script | What it does |
+|---|---|
+| `01-New-LabNetwork.ps1` | Creates the internal switch, the host gateway address and NAT |
+| `02-New-LabVMs.ps1` | Builds all four VMs from the ISOs with unattended setup |
+| `02b-Test-LabVMs.ps1` | Checks the VMs match the design |
+| `02c-Set-LabPassword.ps1` | Changes the lab admin password on every VM |
+| `03-New-LabForest.ps1` | Promotes DC01 as the first domain controller of a new forest |
+| `04-New-LabDC02.ps1` | Promotes DC02 as a second domain controller and checks replication |
+| `05-New-LabDhcp.ps1` | Sets up DHCP on DC01 |
+| `06-New-LabDirectory.ps1` | Runs the two scripts below on DC01 and verifies the result |
+| `New-LabStructure.ps1` | Creates the OUs and security groups |
+| `New-LabUsers.ps1` | Creates users from `users.csv` |
+| `07-New-LabFileServer.ps1` | Joins FS01 and builds the shares and permissions |
+| `08-New-LabGPOs.ps1` | Creates the firewall and drive map GPOs |
+| `09-Set-LabRecovery.ps1` | Enables the AD Recycle Bin and takes a system state backup |
+| `10-Join-LabClient.ps1` | Joins CL01 and tests share access as real users |
+| `11-Test-Lab.ps1` | Health check for the whole lab |
+| `12-Remove-LabUnattend.ps1` | Hardening. Deletes the setup answer file from every VM and verifies it is gone |
+
+The health check covers replication between the domain controllers, DNS on each server separately, DHCP, share access as real users (including a case that must be refused), Group Policy, drive maps and recovery. The latest run passed 28 of 28.
+
+Passwords are never in this repo. The scripts read one encrypted file that lives outside it.
 
 ## Things that broke and what I learned
 
