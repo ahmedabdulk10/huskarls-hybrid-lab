@@ -1,6 +1,6 @@
 # Part 1: What each step does and why
 
-Short notes on every step of the scripted on prem build. Each one says what was done, why it was done that way, and how I would explain it.
+Short notes on every step of the on prem build, which is done with PowerShell. Each one says what was done, why it was done that way, and how I would explain it.
 
 ## Step 1. Network
 

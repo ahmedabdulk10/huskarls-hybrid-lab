@@ -1,6 +1,6 @@
 # Part 2: GUI walkthrough
 
-After building the lab, I opened every console and checked the result by eye. This page shows what each console looks like, what it proves, and what I found along the way.
+After the PowerShell scripts built the lab, I opened every console and checked the result by eye. This page shows what each console looks like, what it proves, and what I found along the way.
 
 Everything here was captured on December 13, 2026.
 
@@ -18,7 +18,7 @@ DC01, DC02 and FS01 are all managed from DC01. FS01 answers because the server f
 
 **Found here:**
 
-* A "promote this server" flag was still showing. The domain controllers were not promoted through Server Manager's own wizard, and that wizard is the only thing that clears the flag. I confirmed the role with the replication checks and dismissed it.
+* A "promote this server" flag was still showing. The domain controllers were promoted with PowerShell, and Server Manager only clears that flag when its own wizard does the promotion. I confirmed the role with the replication checks and dismissed it.
 * Three services showed as stopped. All three were per user services or an inventory task that stop by design. None belong to a server role, so I left the alert settings alone.
 * DC02 showed "data retrieval failures". The task details gave the cause: its WinRM reply was 515 KB and the default limit is 500 KB. Raising `MaxEnvelopeSizekb` fixed it.
 
@@ -193,7 +193,7 @@ Run from DC01. The full output is in [36-firewall-tests.txt](screenshots/36-fire
 
 ## Changes made by hand
 
-Two settings were changed during this walkthrough. These are the PowerShell equivalents, for the record.
+Two settings were changed by hand during this walkthrough. A rebuild from the scripts would need these two lines as well.
 
 ```powershell
 New-ADReplicationSubnet -Name '192.168.100.0/24' -Site 'Default-First-Site-Name'
