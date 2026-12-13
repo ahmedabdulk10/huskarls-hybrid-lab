@@ -68,6 +68,12 @@ Short notes on every step of the scripted on prem build. Each one says what was 
 
 **Why.** Running it after any change tells me the state of the environment before I claim it works.
 
+## Step 12. Remove the setup answer file
+
+**What.** One script deletes the unattended setup answer file from every VM, checks every place Windows Setup keeps one, and reports pass or fail per VM.
+
+**Why.** The answer file is only needed on first boot, and it can hold the admin password that setup used. Windows normally scrubs the password after setup, but I do not rely on that. The file is deleted and the deletion is verified.
+
 ## Latest result
 
 | Area | Check | Result |

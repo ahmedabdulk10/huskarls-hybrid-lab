@@ -6,6 +6,8 @@ I built this to show the work of a systems administrator and identity engineer f
 
 The NorthVillage Huskarls are made up. This project has no connection to any real team or league.
 
+![Network diagram of the lab](docs/network-diagram.svg)
+
 ## Status
 
 | Part | What it covers | Status |
@@ -68,8 +70,9 @@ Run them in order from an elevated PowerShell 7 window on the Hyper-V host. Each
 | `09-Set-LabRecovery.ps1` | Enables the AD Recycle Bin and takes a system state backup |
 | `10-Join-LabClient.ps1` | Joins CL01 and tests share access as real users |
 | `11-Test-Lab.ps1` | Health check for the whole lab |
+| `12-Remove-LabUnattend.ps1` | Hardening. Deletes the setup answer file from every VM and verifies it is gone |
 
-Passwords are never in this repo. The scripts read one encrypted file that lives outside it.
+Passwords are never in this repo. The scripts read one encrypted file that lives outside it. The answer file used for unattended setup is deleted from every VM after the build, so no setup password is left on disk.
 
 To rebuild you need Windows 11 Pro with Hyper-V, PowerShell 7, and evaluation ISOs for Windows Server 2025 and Windows 11 Enterprise in `C:\ISO`.
 
@@ -82,6 +85,8 @@ The build did not go clean the first time. These are the problems I hit and how 
 * **The second DC promotion looked stuck.** I read `dcpromo.log` and saw the promotion had already finished. Only the reboot was missing. Lesson: read the log before guessing.
 * **The file server could not register in DNS (event 8018).** DHCP had registered a record for it earlier under its service account. With secure updates only the owner of a record can change it. I removed the stale record and lease. Lesson: give servers static addresses before DHCP goes live.
 * **A test said a coach could read Medical.** The control was fine. My test was returning two answers and reading them as a yes. I rewrote it to do one real read and return one answer. Lesson: test the deny case, and test your tests.
+
+* **Unattended setup leaves its answer file behind.** The file that names the computer and sets the admin password on first boot stays in `C:\Windows\Panther`. A review of this repo pointed that out. I added a script that checks the file, deletes it on every VM and confirms it is gone. The check showed Windows had already scrubbed the password on all four VMs, which I now know instead of assume. Lesson: automation that handles a password needs a cleanup step, and the cleanup needs a check.
 
 ## More detail
 
