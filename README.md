@@ -121,6 +121,7 @@ The build did not go clean the first time. These are the problems I hit and how 
 
 * [Part 1: what each step does and why](docs/part1-what-and-why.md)
 * [Part 2: GUI walkthrough with screenshots](docs/part2-gui-walkthrough.md)
+* [Part 3: hybrid identity and the cloud, step by step](docs/part3-hybrid-and-cloud.md)
 
 ## About
 
