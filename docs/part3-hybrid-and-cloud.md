@@ -132,19 +132,25 @@ Configuration succeeded and the first sync started. The blue line names the sour
 
 ## 8. One password, two places
 
-Password hash sync sends Entra a scrambled version of each password hash, never the password itself. To prove it works end to end I ran a simple test with one user.
-
-![Cloud sign in accepted with the on prem password](screenshots/52-entra-cloud-signin-ad-password.png)
+Password hash sync sends Entra a scrambled version of each password hash, never the password itself. To prove it works end to end I ran a simple test with one user. Each step is followed by its screenshot.
 
 **Step 1.** Luis signs in to Microsoft with a password that was only ever set in Active Directory. It is accepted, and Microsoft moves on to asking for a second factor.
 
+![Cloud sign in accepted with the on prem password](screenshots/52-entra-cloud-signin-ad-password.png)
+
+**Step 2.** I reset his password in Active Directory, on a domain controller, and changed nothing in the cloud:
+
+```powershell
+Set-ADAccountPassword lortega -Reset -NewPassword $newPassword
+```
+
+Three minutes later the old password is refused in the cloud.
+
 ![The old password is refused](screenshots/53-entra-old-password-rejected.png)
 
-**Step 2.** I changed his password in AD and waited three minutes. The old password is now refused in the cloud.
+**Step 3.** The new password is accepted. Password changes sync on their own two minute cycle, separate from the 30 minute directory sync.
 
 ![The new password is accepted](screenshots/54-entra-new-password-accepted.png)
-
-**Step 3.** The new password is accepted. Password changes sync on their own two minute cycle, separate from the 30 minute directory sync.
 
 ## 9. Hybrid join
 
