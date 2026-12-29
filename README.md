@@ -1,8 +1,8 @@
 # NorthVillage Huskarls Hybrid Identity Lab
 
-A hybrid identity environment for a fictional pro football team, running on one laptop with Hyper-V. The on prem side is built with PowerShell, tested by a health check, and then checked by eye in every admin console so I can explain each setting. The cloud side (Entra ID, Okta, Azure) comes next.
+A hybrid identity environment for a fictional pro football team, built on one laptop. 30 staff live in Active Directory, sync to Microsoft Entra ID with one password for both, and sign in from a hybrid joined PC. Access follows department groups, and one rule holds everywhere: medical data is for medical staff only.
 
-I built this to show the work of a systems administrator and identity engineer from start to finish: Active Directory, DNS, DHCP, file services, Group Policy, backup and recovery, then hybrid identity on top.
+I built it to show the work of an identity engineer from start to finish: the directory, the sync, the access rules, and the joiner, mover, leaver cycle, with everything that broke along the way.
 
 The NorthVillage Huskarls are made up. This project has no connection to any real team or league.
 
@@ -15,7 +15,7 @@ The NorthVillage Huskarls are made up. This project has no connection to any rea
 | 1 | On prem build with PowerShell | Done. 28 of 28 health checks pass |
 | 2 | GUI walkthrough of every console | Done. 37 screenshots |
 | 3a | Entra tenant, break glass accounts, custom domain, UPN suffix | Done |
-| 3b | Entra Connect Sync with password hash sync and password writeback | Done. 30 staff and 16 groups synced |
+| 3b | Entra Connect Sync with password hash sync | Done. 30 staff and 16 groups synced. Password writeback enabled, tested in 3d |
 | 3c | Hybrid join of the Windows client | Done. Verified with dsregcmd |
 | 3d | MFA methods, Conditional Access, PIM, self service password reset | In progress |
 | 3e to 3g | Okta, Azure, lifecycle scripts | Planned |
@@ -72,6 +72,20 @@ That refusal comes from the folder's permission list: groups only, inheritance o
 
 Every console, with what it shows and what I found, is in the [Part 2 walkthrough](docs/part2-gui-walkthrough.md).
 
+### One password, two places
+
+Staff have one password, and it is managed on prem. I reset a user's password in Active Directory and changed nothing in the cloud. Minutes later Microsoft refused the old password and accepted the new one.
+
+| Old password | New password |
+|---|---|
+| ![Old password refused in the cloud](docs/screenshots/53-entra-old-password-rejected.png) | ![New password accepted in the cloud](docs/screenshots/54-entra-new-password-accepted.png) |
+
+The staff PC is known to both directories at once. `AzureAdJoined` and `DomainJoined` both say YES, which is what hybrid joined means.
+
+![dsregcmd shows the PC is hybrid joined](docs/screenshots/57-cl01-dsregcmd-status.png)
+
+The full story, step by step, is in the [Part 3 walkthrough](docs/part3-hybrid-and-cloud.md).
+
 ## The PowerShell scripts
 
 The whole on prem side can be rebuilt from the `scripts` folder. Run them in order from an elevated PowerShell 7 window on the Hyper-V host. Each one is safe to run twice, explains itself in comments, and ends with pass or fail checks.
@@ -110,7 +124,6 @@ The build did not go clean the first time. These are the problems I hit and how 
 * **The second DC promotion looked stuck.** I read `dcpromo.log` and saw the promotion had already finished. Only the reboot was missing. Lesson: read the log before guessing.
 * **The file server could not register in DNS (event 8018).** DHCP had registered a record for it earlier under its service account. With secure updates only the owner of a record can change it. I removed the stale record and lease. Lesson: give servers static addresses before DHCP goes live.
 * **A test said a coach could read Medical.** The control was fine. My test was returning two answers and reading them as a yes. I rewrote it to do one real read and return one answer. Lesson: test the deny case, and test your tests.
-
 * **Server Manager could not read one domain controller.** The task details named the cause: the WinRM reply was 515 KB and the default limit is 500 KB. I raised the limit and it cleared. Lesson: the error message usually contains the answer, so read it before changing anything.
 * **Unattended setup leaves its answer file behind.** The file that names the computer and sets the admin password on first boot stays in `C:\Windows\Panther`. A review of this repo pointed that out. I added a check that inspects the file, deletes it on every VM and confirms it is gone. The check showed Windows had already scrubbed the password on all four VMs, which I now know instead of assume. Lesson: automation that handles a password needs a cleanup step, and the cleanup needs a check.
 * **Entra Connect failed with "Invalid Credentials" on the directory page.** My admin password was fine. The wizard created its service account on one domain controller and then tried to sign in with it on the other before replication had copied it across. I forced replication, confirmed the account existed on both, and ran the wizard again. Lesson: with two domain controllers, "invalid credentials" can mean "this DC has not heard of that account yet".

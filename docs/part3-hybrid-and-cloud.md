@@ -6,7 +6,7 @@ Part 3 takes the team on the road. Staff now need the same identity outside the 
 
 This part is done in the admin consoles on purpose. Cloud identity is where I want to be able to explain every click.
 
-**Status:** sections 1 to 10 are complete. Section 11 onward (Conditional Access, PIM, password reset, Okta, Azure) is in progress.
+**Status:** sections 1 to 10 are complete. Section 11 (license and sign in methods) is started. Conditional Access, PIM, password reset with writeback, Okta and Azure are still to come.
 
 Captured between December 13 and December 28, 2026.
 
@@ -24,11 +24,13 @@ Captured between December 13 and December 28, 2026.
 | Choice | Why |
 |---|---|
 | Password hash sync, not pass through authentication | Cloud sign in keeps working if the building loses power or internet, and it allows leaked credential detection |
-| Sync runs on the file server, not a domain controller | Domain controllers should run as little extra software as possible |
+| Sync runs on the file server, not a domain controller | Domain controllers should run as little extra software as possible. In production the sync service gets its own server (see the note in section 6) |
 | Only two OUs sync at first: staff and workstations | Admin accounts, service accounts, servers and disabled users have no business in the cloud |
 | Admin accounts are cloud only, on the onmicrosoft domain | A problem on prem or with the custom domain cannot take the admins down with it |
-| The sync was installed with a Hybrid Identity Administrator, not a Global Administrator | Least privilege. The install needs that role and nothing more |
+| The sync was installed with a Hybrid Identity Administrator, not a Global Administrator | It is still a privileged role, but far narrower than Global Administrator, and it is the least privileged role the install accepts |
 | Two emergency accounts, excluded from every access rule | If a rule or an outage locks everyone out, there is still a way in |
+
+**The tradeoff of password hash sync.** Passwords reach the cloud in about two minutes, but other changes ride the 30 minute directory sync. An account disabled on prem can stay usable in the cloud for up to 30 minutes. The leaver process closes that gap by forcing a sync and revoking the user's cloud sessions.
 
 ## 1. The tenant
 
@@ -94,7 +96,7 @@ This is the "before" picture: four users in the tenant and Microsoft Entra Conne
 
 ![Hybrid Identity Administrator role on the sync admin](screenshots/46-entra-syncadmin-role.png)
 
-The role is Hybrid Identity Administrator. It can manage directory sync and nothing wider.
+The role is Hybrid Identity Administrator. It is still a privileged role, but it is far narrower than Global Administrator and it is the least privileged role the install accepts.
 
 ## 6. Installing Entra Connect Sync
 
@@ -110,11 +112,11 @@ Sync is limited to two OUs. Everything else stays on prem.
 
 ![Summary of what the wizard will configure](screenshots/49-connect-ready-to-configure.png)
 
-The summary lists the choices in one place: password hash synchronization, password writeback, and a safety limit that stops a sync from deleting more than 500 objects by accident.
+The summary lists the choices in one place: password hash synchronization, password writeback, and a safety limit that stops a sync from deleting more than 500 objects by accident. Password writeback is only enabled at this point. It is tested with self service password reset in section 11.
 
 ![Configuration complete](screenshots/50-connect-configuration-complete.png)
 
-Configuration succeeded and the first sync started. The blue line names the source anchor, the attribute that permanently ties each AD user to its cloud copy, so a rename or a move between OUs never breaks the link.
+Configuration succeeded and the first sync started. The blue line names the source anchor: `mS-DS-ConsistencyGuid`. That attribute permanently ties each AD user to its cloud copy, so a rename or a move between OUs never breaks the link.
 
 **Found here:**
 
@@ -124,6 +126,8 @@ Configuration succeeded and the first sync started. The blue line names the sour
 
 * The wizard recommends a TPM on the sync server to protect its keys. That is a hardening step I noted and did not act on in the lab.
 
+**Honest note:** the sync server can read the password hashes of every synced user, so it is as sensitive as a domain controller. This lab runs it on the file server to save a machine. In production the sync service gets its own dedicated server, managed with the same care as a domain controller.
+
 ## 7. The first sync
 
 ![34 users in Entra, 30 of them synced from AD](screenshots/51-entra-synced-users.png)
@@ -132,7 +136,7 @@ Configuration succeeded and the first sync started. The blue line names the sour
 
 ## 8. One password, two places
 
-Password hash sync sends Entra a scrambled version of each password hash, never the password itself. To prove it works end to end I ran a simple test with one user. Each step is followed by its screenshot.
+Password hash sync never sends the password itself. The hash that AD stores is salted and hashed again many times before it leaves the building, so the original hash never reaches Microsoft. To prove it works end to end I ran a simple test with one user. Each step is followed by its screenshot.
 
 **Step 1.** Luis signs in to Microsoft with a password that was only ever set in Active Directory. It is accepted, and Microsoft moves on to asking for a second factor.
 
@@ -190,11 +194,13 @@ One more OU is ticked. I also added an all staff group with the 30 users as dire
 
 ![17 groups in Entra, 16 of them from AD](screenshots/63-entra-synced-groups.png)
 
-The six `GG_` groups (who people are) and ten `DL_` groups (what a file share allows) arrive with the source "Windows Server AD". Only the `GG_` groups matter in the cloud. The `DL_` groups describe folder permissions on the file server and came along because they share an OU.
+The six `GG_` groups (who people are) and ten `DL_` groups (what a file share allows) arrive with the source "Windows Server AD". Only the `GG_` groups matter in the cloud. The `DL_` groups describe folder permissions on the file server and mean nothing to Entra.
+
+**Known next step:** move the `DL_` groups into their own sub OU and leave that OU out of the sync, so the cloud holds only the groups it uses. The group count in Entra should drop from 17 to 7.
 
 ## 11. License and sign in methods (in progress)
 
-Conditional Access, PIM and self service password reset need Entra ID P2. I started a one month trial for this section.
+The next features need a paid license. Conditional Access and password writeback need Entra ID P1. PIM needs P2. I started a one month P2 trial, which covers all three.
 
 ![Entra ID P2 trial with 100 licenses](screenshots/60-entra-p2-trial.png)
 
