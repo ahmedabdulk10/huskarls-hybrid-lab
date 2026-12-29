@@ -14,7 +14,11 @@ The NorthVillage Huskarls are made up. This project has no connection to any rea
 |---|---|---|
 | 1 | On prem build with PowerShell | Done. 28 of 28 health checks pass |
 | 2 | GUI walkthrough of every console | Done. 37 screenshots |
-| 3 | Entra ID, Entra Connect, Conditional Access, PIM, Okta, Azure | Planned |
+| 3a | Entra tenant, break glass accounts, custom domain, UPN suffix | Done |
+| 3b | Entra Connect Sync with password hash sync and password writeback | Done. 30 staff and 16 groups synced |
+| 3c | Hybrid join of the Windows client | Done. Verified with dsregcmd |
+| 3d | MFA methods, Conditional Access, PIM, self service password reset | In progress |
+| 3e to 3g | Okta, Azure, lifecycle scripts | Planned |
 | Demos | Recycle Bin restore | Done |
 | Demos | Joiner, mover, leaver. DC failover | Planned |
 
@@ -90,6 +94,8 @@ The whole on prem side can be rebuilt from the `scripts` folder. Run them in ord
 | `10-Join-LabClient.ps1` | Joins CL01 and tests share access as real users |
 | `11-Test-Lab.ps1` | Health check for the whole lab |
 | `12-Remove-LabUnattend.ps1` | Hardening. Deletes the setup answer file from every VM and verifies it is gone |
+| `13-Set-LabUpnSuffix.ps1` | Adds `huskarls.football` as a UPN suffix and switches the staff accounts to it, ready for sync |
+| `14-New-LabAllStaffGroup.ps1` | Creates the all staff group that Conditional Access and app assignment use in the cloud |
 
 The health check covers replication between the domain controllers, DNS on each server separately, DHCP, share access as real users (including a case that must be refused), Group Policy, drive maps and recovery. The latest run passed 28 of 28.
 
@@ -107,6 +113,9 @@ The build did not go clean the first time. These are the problems I hit and how 
 
 * **Server Manager could not read one domain controller.** The task details named the cause: the WinRM reply was 515 KB and the default limit is 500 KB. I raised the limit and it cleared. Lesson: the error message usually contains the answer, so read it before changing anything.
 * **Unattended setup leaves its answer file behind.** The file that names the computer and sets the admin password on first boot stays in `C:\Windows\Panther`. A review of this repo pointed that out. I added a check that inspects the file, deletes it on every VM and confirms it is gone. The check showed Windows had already scrubbed the password on all four VMs, which I now know instead of assume. Lesson: automation that handles a password needs a cleanup step, and the cleanup needs a check.
+* **Entra Connect failed with "Invalid Credentials" on the directory page.** My admin password was fine. The wizard created its service account on one domain controller and then tried to sign in with it on the other before replication had copied it across. I forced replication, confirmed the account existed on both, and ran the wizard again. Lesson: with two domain controllers, "invalid credentials" can mean "this DC has not heard of that account yet".
+* **A personal Microsoft account makes a poor tenant owner.** The Entra admin center only opened with the tenant name in the address, and the Microsoft 365 admin center refused the account outright, which blocked starting a license trial. I created a named cloud only admin on the onmicrosoft domain and used that. Lesson: admin work belongs to work accounts made for it, kept separate from the synced staff accounts and from the emergency accounts.
+* **A downloaded script would not run.** Windows marks downloaded files, and the RemoteSigned execution policy blocks unsigned scripts that carry the mark. I cleared the mark on that one file with `Unblock-File` and left the policy alone.
 
 ## More detail
 
